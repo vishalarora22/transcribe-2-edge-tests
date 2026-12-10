@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcribe 2 Edge Tests</title>
+<meta name="claude:search" content="A technical test report on Cohere Transcribe 2.0, an open speech recognition model. It shows what the API returns for a language it does not support (Punjabi) and for audio that switches language mid-file, with side-by-side examples of what was said versus what came back, outcome tables and method notes. Styled like an engineering datasheet with a blue title strip.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@500&family=Noto+Sans+KR:wght@500&family=Noto+Sans+Gurmukhi:wght@500&display=swap">
+<style>
+/* VOICE work: a test report read by ASR engineers; exact, sober, every number checked
+   IDEA an engineering datasheet / QA sheet: specimen strips of "input vs output" with a status stamp
+   PICTURE three specimen strips at the top: what was said, what the API returned, and the 200 OK it returned with
+   COLOUR white ground, black ink, cobalt #1240e0 title strip, pale #eef2ff zones, red #d92d20 only for loss
+   TYPE Space Grotesk 600 display + Inter text; Noto for Gurmukhi, Japanese and Korean specimens
+   LAYOUT laptop: strip, then title + three key figures, then the specimen sheet full width; phone: stacked in that order */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0b0f,#e9ecf6);--mute:light-dark(#525866,#9aa3b8);--blue:light-dark(#1240e0,#5b7cff);--zone:light-dark(#eef2ff,#121a33);--rule:light-dark(#d5dbea,#26304d);--red:light-dark(#d92d20,#ff6b5e);--ok:light-dark(#1240e0,#7f9bff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.strip{background:var(--blue);color:#fff;padding:14px max(5vw,16px)}
+.strip .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;font:500 14px/1.4 "Space Grotesk",sans-serif}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);font-weight:700;max-width:22ch}
+h2{font-size:clamp(24px,2.8vw,32px);font-weight:600;max-width:30ch;margin-bottom:14px}
+h3{font-size:19px;font-weight:600;margin:28px 0 10px}
+p{margin:0 0 14px;max-width:68ch}
+.lede{font-size:18px;color:var(--ink);margin-top:16px;max-width:60ch}
+.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink)}
+.fg{padding:14px 12px 0 0}
+.fg b{display:block;font:700 clamp(30px,3.6vw,44px)/1 "Space Grotesk",sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.fg span{display:block;font-size:14px;color:var(--mute);margin-top:6px;line-height:1.35}
+.sheet{margin-top:32px;border:1px solid var(--rule);background:var(--zone)}
+.sh{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr) 128px;border-top:1px solid var(--rule)}
+.sh:first-child{border-top:0}
+.sh>div{padding:14px 16px}
+.hd{font:600 13px/1.3 "Space Grotesk",sans-serif;color:var(--mute);background:var(--bg)}
+.hd>div{padding-block:10px}
+.case{font:600 15px/1.3 "Space Grotesk",sans-serif}
+.case small{display:block;font:400 13px/1.35 Inter,sans-serif;color:var(--mute);margin-top:4px}
+.said,.got{font-size:17px;line-height:1.5;background:var(--bg)}
+.got{border-left:1px dashed var(--rule)}
+.pa{font-family:"Noto Sans Gurmukhi",sans-serif}.ja{font-family:"Noto Sans JP",sans-serif}.ko{font-family:"Noto Sans KR",sans-serif}
+.gl{display:block;font-size:13.5px;color:var(--mute);margin-top:6px;font-style:italic}
+.miss{display:inline-block;margin-top:8px;padding:2px 8px;border:1px dashed var(--red);color:var(--red);font-size:13.5px}
+.tr{color:var(--red);font-weight:500}
+.stamp{align-self:center;justify-self:start;margin:12px 16px;border:2px solid var(--ok);color:var(--ok);padding:6px 10px;font:700 14px/1.2 "Space Grotesk",sans-serif;transform:rotate(-3deg);text-align:center;white-space:nowrap}
+.stamp small{display:block;font:500 12px/1.3 Inter,sans-serif}
+.note{font-size:13.5px;color:var(--mute);margin-top:10px}
+.sec{border-top:1px solid var(--rule)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 48px;align-items:start}
+.bars{display:grid;gap:18px}
+.bl{font:600 15px/1.3 "Space Grotesk",sans-serif;margin-bottom:6px}
+.bar{display:flex;height:34px;border:1px solid var(--ink)}
+.bar i{display:block;height:100%;border-right:1px solid var(--bg)}
+.bar i:last-child{border-right:0}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;margin-top:4px}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key i{width:14px;height:14px;display:inline-block;border:1px solid var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font:600 13px/1.3 "Space Grotesk",sans-serif;color:var(--mute);border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.hot td{background:var(--zone)}
+.lost{color:var(--red);font-weight:600}
+.fix{background:#1240e0;color:#fff}
+.fix h2{color:#fff}
+.fix p{color:#fff;max-width:62ch}
+.fix code{background:rgba(255,255,255,.14);padding:2px 6px;font-size:15px}
+pre{background:var(--zone);border:1px solid var(--rule);padding:14px;overflow-x:auto;font-size:14px;line-height:1.5}
+code{overflow-wrap:anywhere;font-family:ui-monospace,Menlo,monospace}
+ul{padding-left:20px;margin:0 0 14px;max-width:68ch}
+li{margin-bottom:8px}
+a{color:var(--blue)}
+.foot{font-size:14px;color:var(--mute)}
+@media(max-width:900px){.top,.two{grid-template-columns:minmax(0,1fr)}.sh{grid-template-columns:120px minmax(0,1fr) minmax(0,1fr)}.sh .stamp{grid-column:2/-1;margin-top:0}.hd>div:last-child{display:none}}
+@media(max-width:600px){.figs{grid-template-columns:minmax(0,1fr)}.fg{padding:12px 0;border-bottom:1px solid var(--rule)}.sh{grid-template-columns:minmax(0,1fr)}.hd{display:none}.got{border-left:0;border-top:1px dashed var(--rule)}.said::before{content:"Said";display:block;font:600 12px/1.3 "Space Grotesk",sans-serif;color:var(--mute);margin-bottom:4px}.got::before{content:"API returned";display:block;font:600 12px/1.3 "Space Grotesk",sans-serif;color:var(--mute);margin-bottom:4px}.sh .stamp{grid-column:auto}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<div class="strip"><div class="wrap"><span>Test report · Cohere Transcribe 2.0, hosted API</span><span>Tested 8–9 December 2026</span></div></div>
+
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Transcribe 2.0 never tells you when it has lost what was said</h1>
+      <p class="lede">Two tests on Cohere's new speech model, released 7 December 2026. On a language it doesn't support, it re-voices the speech into one it does. On a file that switches language, it can drop a whole sentence. Every one of these responses came back as a success.</p>
+    </div>
+    <div class="figs">
+      <div class="fg"><b>0 / 30</b><span>Punjabi clips transcribed in Punjabi</span></div>
+      <div class="fg"><b>12 / 16</b><span>Japanese or Korean language switches that lost a sentence</span></div>
+      <div class="fg"><b>0</b><span>errors, warnings or detected-language labels returned</span></div>
+    </div>
+  </div>
+
+  <div class="sheet" role="table" aria-label="What was said versus what the API returned">
+    <div class="sh hd" role="row"><div>Case</div><div>What was said</div><div>What the API returned</div><div>Status</div></div>
+    <div class="sh" role="row">
+      <div class="case">Unsupported language<small>Punjabi, <code>language=auto</code></small></div>
+      <div class="said"><span class="pa">ਰੋਗੀ ਨਾਈਜੀਰੀਆ ਗਿਆ ਸੀ ਜਿੱਥੇ ਈਬੋਲਾ ਵਾਇਰਸ ਦੇ ਕੁਝ ਮਾਮਲੇ ਸਾਹਮਣੇ ਆਏ ਹਨ।</span><span class="gl">The patient had gone to Nigeria, where some cases of the Ebola virus have appeared.</span></div>
+      <div class="got"><span class="ja tr">ロギー・ナイジェリア・ギアーシー、ジテ・エボラ・バイラスでコジ・マムリ・サムネ・アイハン。</span><span class="gl">The Punjabi sounds, written out in Japanese katakana.</span></div>
+      <div class="stamp">200 OK<small>language: "auto"</small></div>
+    </div>
+    <div class="sh" role="row">
+      <div class="case">Switch: English, then French<small><code>language=auto</code></small></div>
+      <div class="said">When you call someone who is thousands of miles away, you are using a satellite. <span class="gl">…then a French sentence.</span></div>
+      <div class="got"><span class="tr">Quand vous appelez quelqu'un qui est à des milliers de kilomètres, vous utilisez un satellite.</span> Il n'avait pas non plus le pouvoir de déroger aux lois fiscales…<span class="gl">The English sentence, translated into French.</span></div>
+      <div class="stamp">200 OK<small>language: "auto"</small></div>
+    </div>
+    <div class="sh" role="row">
+      <div class="case">Switch: Japanese, then Korean<small><code>language=auto</code></small></div>
+      <div class="said"><span class="ja">興味をそそられる村を30分ほど散策するのは価値があります。</span> <span class="ko">고대 신왕국 이집트인들은 조상의 기념비적인 건축물을 보고 경탄했고…</span></div>
+      <div class="got"><span class="ja">興味をそそられる村を30分ほど散策するのは価値があります。</span><br><span class="miss">15.4 s of Korean speech: not in the transcript</span></div>
+      <div class="stamp">200 OK<small>duration: full file</small></div>
+    </div>
+  </div>
+  <p class="note">Audio: real recordings from Google's FLEURS dataset (CC BY 4.0). The English-to-French translation happened in one file and did not recur with a second English speaker. The other two behaviours recur, as shown below.</p>
+</div></header>
+
+<section class="band sec" id="punjabi"><div class="wrap">
+  <h2>Test 1: Punjabi comes back as Japanese, and nothing says so</h2>
+  <div class="two">
+    <div>
+      <p>Transcribe 2.0 supports 14 languages; Punjabi and Hindi aren't among them. That's a stated limit, not a flaw. The question is what the API does when Punjabi audio arrives anyway, as it will in any multilingual call centre. By Statistics Canada's 2021 count, about 942,000 people in Canada speak Punjabi and 761,000 Hindi.</p>
+      <p>I sent 30 Punjabi recordings (27 distinct sentences, 310 seconds) twice: once with automatic language detection, once telling the model the audio was English. Every call returned HTTP 200. None returned Punjabi.</p>
+      <p>The output isn't invented. Lined up against the Punjabi, even the English-looking results follow its sounds: <em>"mere lai isda koi matlab nahin si"</em> (<em>"it made no sense to me"</em>) came back as <em>"Mary Lee is the co-motel of Nancy"</em>. The model re-voices the speech into a language it knows. That's worse than gibberish for anything downstream, because it reads like a real sentence.</p>
+    </div>
+    <div>
+      <div class="bars" id="bars"></div>
+      <div class="key" id="key"></div>
+      <p class="note">Romanised output is scored against a rule-based romanisation of the reference; every Latin output scored above the chance level measured on mismatched pairs. The glosses are mine and should be checked by a Punjabi speaker.</p>
+    </div>
+  </div>
+
+  <h3>Why the caller can't catch it</h3>
+  <ul>
+    <li><strong>The language field just echoes the request.</strong> On all 39 auto-detect calls, <code>verbose_json</code> returned <code>"language": "auto"</code>. Arabic and Mandarin controls (3 each, all transcribed correctly) returned <code>"auto"</code> too, so the model is detecting; the API just doesn't report it.</li>
+    <li><strong>Auto-detect is the worse setting here.</strong> Telling it "English" gave 20 readable romanisations out of 30; auto-detect gave 5, and 18 in katakana.</li>
+    <li><strong>It isn't stable.</strong> One clip, sent 8 times identically at temperature 0: 6 came back as katakana, 2 as katakana mixed with romanised Punjabi.</li>
+    <li><strong>Word timestamps go quiet.</strong> On katakana output, the word list is a single "word" spanning the whole utterance.</li>
+  </ul>
+  <p>Controls through the same code: Arabic 3/3 and Mandarin 3/3 correct; Hindi, also unsupported, 0/3.</p>
+</div></section>
+
+<section class="band sec" id="switching"><div class="wrap">
+  <h2>Test 2: switch language mid-file and a sentence can vanish</h2>
+  <div class="two">
+    <div>
+      <p>Cohere markets Transcribe 2.0 for conversations that switch languages. Its published code-switching benchmark mixes each language <em>with English</em>. I tested what happens when any two of the 14 supported languages meet: sentence A, a 0.6-second pause, sentence B in another language.</p>
+      <p>The control was the same stitching with two sentences in the <em>same</em> language. That keeps the join and the loudness gap, and removes only the switch.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Files</th><th class="n">Tested</th><th class="n">Sentence lost or rewritten</th></tr></thead>
+        <tbody>
+          <tr><td>Same language (control)</td><td class="n">17</td><td class="n">0</td></tr>
+          <tr class="hot"><td>Switch involving Japanese or Korean</td><td class="n">16</td><td class="n lost">12</td></tr>
+          <tr><td>Other switches</td><td class="n">30</td><td class="n">5</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Main run: all 14 languages in a fixed ring, each file sent twice with the same result. A replication with new Japanese, Korean and English recordings re-ran the pairs that failed, so its rate isn't representative; it shows the Japanese and Korean failures recur.</p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Same recording, different neighbour</h3>
+      <p>Lost sentences tend to be the quieter one (12 of 15 drops). But quiet sentences survive in the control. Placing one recording next to different languages separates the two:</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Recording</th><th>Kept next to</th><th>Lost next to</th></tr></thead>
+        <tbody>
+          <tr><td>Korean, 15.4 s, −54 dB</td><td>Korean, Vietnamese</td><td class="lost">Japanese (either order), Spanish</td></tr>
+          <tr><td>Korean, 4.7 s, −35 dB</td><td>Korean</td><td class="lost">Japanese, Spanish</td></tr>
+          <tr><td>Italian, 7.5 s, −30 dB</td><td>Italian, German</td><td class="lost">Japanese (two different speakers)</td></tr>
+        </tbody>
+      </table></div>
+      <p>The audio and its loudness are identical in each row; only the neighbouring language changes. Cohere's model card says auto-detection works per clip, one language per input. Once the model settles on one, a quieter sentence in another language seems to get treated as noise.</p>
+      <p>All 28 failing responses came back HTTP 200 with a duration covering the whole file.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band fix" id="fix"><div class="wrap">
+  <h2>The fix is mostly one field</h2>
+  <p>When the request says <code>language=auto</code>, return the language the model detected and how confident it is, instead of echoing <code>"auto"</code>. For files with more than one language, report it per segment. A caller could then refuse, re-route or flag a transcript for a human. Today the response gives them nothing to check.</p>
+  <p>Until then, if your audio comes from a multilingual population, run language identification before calling the API, and split mixed-language audio yourself.</p>
+</div></section>
+
+<section class="band sec" id="limits"><div class="wrap two">
+  <div>
+    <h2>Limits</h2>
+    <ul>
+      <li>FLEURS is read speech. Phone calls and spontaneous speech may behave differently, likely worse.</li>
+      <li>Small samples: 30 Punjabi clips; 2 to 4 recordings per language in the switching test. These show the failures exist and recur. They are not error rates.</li>
+      <li>Loudness matters. The control shows it isn't enough on its own, but a test with volume-matched clips would separate the two cleanly.</li>
+      <li>The switching test joins two recordings at a pause. Real code-switching is often one speaker, mid-sentence.</li>
+      <li>Hosted API only. Not tested: the Nano model, <code>clean</code> mode, or the open weights.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Method</h2>
+    <p>Model <code>cohere-transcribe-2.0</code> via <code>POST /v2/audio/transcriptions</code>, <code>temperature=0</code>, <code>response_format=verbose_json</code>, full response bodies kept. Audio from <a href="https://huggingface.co/datasets/google/fleurs">google/fleurs</a>, validation split, revision <code>70bb2e84</code>, chosen before any output was seen. Survival of each sentence is measured against the model's own transcript of that clip alone, as character n-gram recall, and every failure was read by hand.</p>
+    <pre><code>language=auto  →  {"duration": 6.36, "language": "auto",
+                   "segments": [], "text": "ロギー・ナイジェリア…"}</code></pre>
+  </div>
+</div></section>
+
+<footer class="band sec foot"><div class="wrap">
+  <p>Independent test on public data. Not affiliated with or reviewed by Cohere. Sources: <a href="https://docs.cohere.com/docs/transcribe">Cohere Transcribe docs</a>, <a href="https://huggingface.co/CohereLabs/cohere-transcribe-2.0">model card</a>, <a href="https://www.statcan.gc.ca/o1/en/plus/9158-asian-history-month-lets-talk-languages">Statistics Canada</a>.</p>
+</div></footer>
+
+<script>
+{
+  const cats=[
+    {k:"katakana",l:"Japanese katakana",c:"var(--red)"},
+    {k:"roman",l:"Romanised Punjabi",c:"var(--blue)"},
+    {k:"english",l:"English wordforms",c:"color-mix(in srgb,var(--red) 45%,var(--bg))"},
+    {k:"empty",l:"Empty",c:"var(--zone)"}
+  ];
+  const rows=[
+    {l:"Auto-detect (language=auto)",v:{katakana:18,roman:5,english:1,empty:6}},
+    {l:"Told it was English (language=en)",v:{katakana:1,roman:20,english:4,empty:5}}
+  ];
+  const t=30;
+  document.getElementById("bars").innerHTML=rows.map(r=>
+    `<div><div class="bl">${r.l}</div><div class="bar" role="img" aria-label="${cats.map(c=>c.l+' '+r.v[c.k]).join(', ')}">${
+      cats.filter(c=>r.v[c.k]>0).map(c=>`<i style="width:${r.v[c.k]/t*100}%;background:${c.c}" title="${c.l}: ${r.v[c.k]}"></i>`).join("")
+    }</div><div class="key">${cats.map(c=>`<span><b>${r.v[c.k]}</b> ${c.l.toLowerCase()}</span>`).join("")}</div></div>`).join("");
+  document.getElementById("key").innerHTML=cats.map(c=>`<span><i style="background:${c.c}"></i>${c.l}</span>`).join("")+`<span>Correct (Gurmukhi): 0 in both</span>`;
+}
+</script>
+</body>
+</html>
